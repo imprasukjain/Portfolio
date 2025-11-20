@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prasuk Jain | Data Whisperer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100..800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-color: #050505;
+            --text-color: #f0f0f0;
+            --accent: #00f3ff; /* Cyan for futuristic accent */
+            --track-color: #222;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'JetBrains Mono', monospace;
+            overflow-x: hidden;
+            margin: 0;
+        }
+
+        /* Background Canvas */
+        #binary-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.15; /* Subtle */
+            pointer-events: none;
+        }
+
+        /* Smooth Scrolling */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* Navigation */
+        .nav-link {
+            position: relative;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+            color: #666;
+            transition: color 0.3s;
+        }
+        .nav-link:hover {
+            color: var(--accent);
+        }
+
+        /* The Race Track Container (Fixed Sidebar) */
+        .race-track-container {
+            position: fixed; /* Fixed to viewport */
+            left: 20px;
+            top: 0;
+            height: 100vh;
+            width: 2px;
+            background: var(--track-color);
+            z-index: 40;
+            display: none;
+        }
+
+        @media (min-width: 768px) {
+            .race-track-container {
+                display: block;
+                left: 8%; 
+            }
+            main {
+                padding-left: 12%; /* Push content right */
+            }
+        }
+
+        /* Futuristic Car Design */
+        .racing-car {
+            position: absolute;
+            left: -14px; /* Center on the 2px line */
+            width: 30px;
+            height: 45px;
+            background: #fff;
+            z-index: 50;
+            /* Aerodynamic Shape */
+            clip-path: polygon(50% 0%, 100% 70%, 50% 100%, 0% 70%); 
+            transition: transform 0.1s ease-out; /* Smooth tilt */
+            box-shadow: 0 0 20px var(--accent);
+        }
+
+        /* Engine Glow */
+        .racing-car::after {
+            content: '';
+            position: absolute;
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 6px;
+            height: 15px;
+            background: var(--accent);
+            box-shadow: 0 0 10px var(--accent);
+        }
+
+        /* Section Layout */
+        .section-block {
+            min-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding-right: 5%;
+            border-bottom: 1px solid #111;
+            position: relative;
+        }
+        
+        h2 {
+            font-size: 3rem;
+            margin-bottom: 2rem;
+            font-weight: 200;
+            letter-spacing: -0.05em;
+            text-transform: uppercase;
+        }
+
+        /* Project Card */
+        .project-item {
+            border-left: 1px solid #333;
+            padding-left: 2rem;
+            margin-bottom: 4rem;
+            transition: all 0.3s;
+            position: relative;
+        }
+        .project-item:hover {
+            border-left: 1px solid var(--accent);
+            background: linear-gradient(90deg, rgba(0,243,255,0.02) 0%, transparent 100%);
+        }
+        
+        .tech-tag {
+            font-size: 0.65rem;
+            border: 1px solid #333;
+            padding: 2px 6px;
+            margin-right: 4px;
+            color: #888;
+            display: inline-block;
+            margin-top: 0.5rem;
+        }
+
+        /* Footer */
+        footer {
+            background-color: #000;
+            border-top: 1px solid #222;
+            padding: 4rem 10% 2rem 12%;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-[#00f3ff] selection:text-black">
+
+    <canvas id="binary-canvas"></canvas>
+
+    <nav class="fixed top-0 left-0 w-full flex justify-between items-center p-6 md:p-10 z-50 bg-gradient-to-b from-[#050505] to-transparent pointer-events-none">
+        <div class="pointer-events-auto">
+            <h1 class="text-xs md:text-sm font-bold tracking-widest">PRASUK <span class="text-[#00f3ff]">|</span> DATA SCIENTIST</h1>
+        </div>
+        <div class="pointer-events-auto flex gap-8 text-xs font-bold tracking-widest">
+            <a href="#about" class="nav-link">About</a>
+            <a href="#work" class="nav-link">Work</a>
+            <a href="#contact" class="nav-link">Contact</a>
+        </div>
+    </nav>
+
+    <div class="race-track-container">
+        <div class="racing-car" id="player-car"></div>
+    </div>
+
+    <main class="relative z-10">
+
+        <section class="h-screen flex flex-col justify-center pl-8 md:pl-0">
+            <p class="text-xl text-[#00f3ff] mb-4 font-mono tracking-tighter">Bonjour</p>
+            <h1 class="text-5xl md:text-8xl font-bold leading-none tracking-tighter mb-2">
+                HI, I AM PRASUK.
+            </h1>
+            <h1 class="text-4xl md:text-7xl font-light text-gray-600 leading-none tracking-tighter">
+                I AM DATA WHISPERER.
+            </h1>
+            <div class="mt-12 flex items-center gap-4 text-xs text-gray-500">
+                <div class="w-12 h-[1px] bg-gray-700"></div>
+                <span>SCROLL TO INITIATE SEQUENCE</span>
+            </div>
+        </section>
+
+        <section id="about" class="section-block pl-8 md:pl-0">
+            <span class="text-xs text-[#00f3ff] uppercase mb-2 tracking-widest">01 / Identity</span>
+            <h2>ABOUT ME</h2>
+            <p class="text-lg md:text-xl text-gray-400 leading-relaxed max-w-3xl">
+                I am a Data Scientist based in Bengaluru with over 2 years of experience architecting intelligence. I bridge the gap between raw unstructured data and actionable decision-making. My passion lies in Generative AI, Computer Vision, and building scalable backend systems that power complex Machine Learning pipelines.
+            </p>
+        </section>
+
+        <section id="work" class="section-block pl-8 md:pl-0">
+            <span class="text-xs text-[#00f3ff] uppercase mb-2 tracking-widest">02 / Operations</span>
+            <h2>WORK & PROJECTS</h2>
+
+            <div class="mb-20">
+                <div class="flex flex-col md:flex-row md:items-baseline gap-2 md:gap-4 mb-6">
+                    <h3 class="text-3xl font-bold text-white">Xcelyst Partners</h3>
+                    <span class="text-xs text-[#00f3ff] border border-[#00f3ff] px-2 py-0.5">DATA SCIENTIST</span>
+                    <span class="text-xs text-gray-500">AUG 2023 - PRESENT </span>
+                </div>
+                <p class="text-gray-400 max-w-3xl mb-10 leading-7 text-sm md:text-base">
+                    Leading research teams to assess candidate expressions using Computer Vision. I architect backends and deploy ingestion platforms for large-scale structured and unstructured processing, translating GTM needs into tangible data science deliverables.
+                </p>
+
+                <div class="grid grid-cols-1 gap-2">
+                    
+                    <div class="project-item">
+                        <h4 class="text-xl font-bold text-white">AI Interview Bot & Screening</h4>
+                        <p class="text-sm text-gray-400 mt-2 max-w-2xl leading-6">
+                            Led R&D for behavioral analysis using Computer Vision. Architected a decoupled backend integrating Kyutai STT 1b, which reduced TTS/STT latency by 40%. Built scoring models using BM25 + Embeddings to rank candidate-job similarity, improving precision by 25%.
+                        </p>
+                        <div class="mt-3">
+                            <span class="tech-tag">Kyutai STT</span><span class="tech-tag">Computer Vision</span><span class="tech-tag">Docker</span>
+                        </div>
+                    </div>
+
+                    <div class="project-item">
+                        <h4 class="text-xl font-bold text-white">IndiGrid Maximo Replacement</h4>
+                        <p class="text-sm text-gray-400 mt-2 max-w-2xl leading-6">
+                            Designed a robust multi-agent RAG pipeline replacing IBM Maximo. Combined retrieval and tool-calling loops to reduce LLM hallucinations in power-system queries. Automated data scraping using Python to improve operational productivity.
+                        </p>
+                        <div class="mt-3">
+                            <span class="tech-tag">RAG</span><span class="tech-tag">Multi-Agent</span><span class="tech-tag">GenAI</span>
+                        </div>
+                    </div>
+
+                    <div class="project-item">
+                        <h4 class="text-xl font-bold text-white">Candidate Screening Engine</h4>
+                        <p class="text-sm text-gray-400 mt-2 max-w-2xl leading-6">
+                            Scaled pipelines to process 8M+ profiles. Fine-tuned Meta LLaMA 3.1 with QLORA (4-bit) to reduce noisy matches.vOptimized full-text search in PostgreSQL to boost efficiency.
+                        </p>
+                        <div class="mt-3">
+                            <span class="tech-tag">LLaMA 3.1</span><span class="tech-tag">QLORA</span><span class="tech-tag">PostgreSQL</span>
+                        </div>
+                    </div>
+
+                     <div class="project-item">
+                        <h4 class="text-xl font-bold text-white">Research: DDPM & MagicFace</h4>
+                        <p class="text-sm text-gray-400 mt-2 max-w-2xl leading-6">
+                            Implemented Denoising Diffusion Probabilistic Models (DDPM) from scratch (CelebA) using TensorFlow, achieving FID < 10. Developed "MagicFace" using Flask for real-time facial expression recognition and age estimation.
+                        </p>
+                        <div class="mt-3">
+                            <span class="tech-tag">TensorFlow</span><span class="tech-tag">Flask</span><span class="tech-tag">Deep Learning</span>
+                        </div>
+                    </div>
+
+                    <div class="project-item">
+                        <h4 class="text-xl font-bold text-white">Early Work: YOLOv5 & Sudoku</h4>
+                        <p class="text-sm text-gray-400 mt-2 max-w-2xl leading-6">
+                            Developed custom object detection using YOLOv5 and PyTorch. Built an AR-style Sudoku Solver using OpenCV and backtracking algorithms to detect and solve puzzles via video feed.
+                        </p>
+                        <div class="mt-3">
+                            <span class="tech-tag">YOLOv5</span><span class="tech-tag">OpenCV</span><span class="tech-tag">PyTorch</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="border-t border-[#1a1a1a] pt-10">
+                <h3 class="text-xs text-gray-500 uppercase tracking-widest mb-6">Tech Stack </h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+                    <div class="p-4 border border-[#222] hover:border-white transition-colors">
+                        <span class="block font-bold text-white mb-1">CORE</span>
+                        <span class="text-gray-500">Python, PySpark, SQL</span>
+                    </div>
+                    <div class="p-4 border border-[#222] hover:border-white transition-colors">
+                        <span class="block font-bold text-white mb-1">AI FRAMEWORKS</span>
+                        <span class="text-gray-500">PyTorch, TensorFlow 2, Hugging Face</span>
+                    </div>
+                    <div class="p-4 border border-[#222] hover:border-white transition-colors">
+                        <span class="block font-bold text-white mb-1">INFRA</span>
+                        <span class="text-gray-500">Docker, AWS (EC2), GCP, Databricks</span>
+                    </div>
+                    <div class="p-4 border border-[#222] hover:border-white transition-colors">
+                        <span class="block font-bold text-white mb-1">VISION & LLM</span>
+                        <span class="text-gray-500">OpenCV, LLaMA, OpenAI APIs</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="contact" class="section-block pl-8 md:pl-0">
+            <span class="text-xs text-[#00f3ff] uppercase mb-2 tracking-widest">03 / Communication</span>
+            <h2>CONTACT</h2>
+            <p class="text-gray-400 mb-12">Transmission open. Ready to deploy intelligence?</p>
+            
+            <div class="flex flex-col gap-8 text-lg md:text-xl font-light">
+                <a href="mailto:p.jain161202@gmail.com" class="group flex items-center gap-6 text-gray-400 hover:text-white transition-colors">
+                    <span class="text-xs text-[#00f3ff] opacity-0 group-hover:opacity-100 transition-opacity">01</span>
+                    <span class="border-b border-transparent group-hover:border-white transition-all">p.jain161202@gmail.com </span>
+                </a>
+                <a href="https://www.linkedin.com/in/prasuk-jain-4bb922226/" class="group flex items-center gap-6 text-gray-400 hover:text-white transition-colors">
+                    <span class="text-xs text-[#00f3ff] opacity-0 group-hover:opacity-100 transition-opacity">02</span>
+                    <span class="border-b border-transparent group-hover:border-white transition-all">LinkedIn Profile</span>
+                </a>
+                <a href="https://www.github.com/imprasukjain" class="group flex items-center gap-6 text-gray-400 hover:text-white transition-colors">
+                    <span class="text-xs text-[#00f3ff] opacity-0 group-hover:opacity-100 transition-opacity">03</span>
+                    <span class="border-b border-transparent group-hover:border-white transition-all">GitHub Profile</span>
+                </a>
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        <div class="flex flex-col md:flex-row justify-between items-end gap-6">
+            <div>
+                <h4 class="text-2xl font-bold text-white mb-2 tracking-tighter">PRASUK JAIN</h4>
+                <p class="text-xs text-gray-500">Bengaluru, India </p>
+            </div>
+            <div class="text-right">
+                <p class="text-[10px] text-gray-600">SYSTEM STATUS: ONLINE</p>
+                <p class="text-[10px] text-gray-600">&copy; 2025 THE DATA WHISPERER.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        /* ------------------------------------------------
+           1. FUTURISTIC CAR SCROLL LOGIC
+           ------------------------------------------------ */
+        const car = document.getElementById('player-car');
+        
+        function updateCarPosition() {
+            // Calculate how much of the page we have scrolled
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight;
+            const winHeight = window.innerHeight;
+            
+            // Calculate maximum scrollable area
+            const scrollableHeight = docHeight - winHeight;
+            
+            // Avoid division by zero
+            if (scrollableHeight <= 0) return;
+
+            // Percentage 0 to 1
+            const scrollPercent = scrollTop / scrollableHeight;
+
+            // The track is fixed to the viewport (100vh).
+            // The car needs to move from top (0px) to bottom (winHeight - carHeight).
+            const carHeight = car.offsetHeight;
+            const trackHeight = winHeight - carHeight - 40; // 40px buffer bottom
+            const topBuffer = 20; // 20px buffer top
+
+            const carPosition = topBuffer + (scrollPercent * trackHeight);
+
+            car.style.top = `${carPosition}px`;
+        }
+
+        window.addEventListener('scroll', updateCarPosition);
+        window.addEventListener('resize', updateCarPosition);
+        // Initial Position
+        updateCarPosition();
+
+
+        /* ------------------------------------------------
+           2. BINARY RAIN ANIMATION
+           ------------------------------------------------ */
+        const canvas = document.getElementById('binary-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let columns;
+        let drops = [];
+
+        function resizeCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            // Column width = 14px
+            columns = Math.floor(width / 14);
+            drops = Array(columns).fill(1);
+        }
+
+        function drawBinary() {
+            // Black with very high transparency to create trails
+            ctx.fillStyle = 'rgba(5, 5, 5, 0.05)';
+            ctx.fillRect(0, 0, width, height);
+
+            ctx.fillStyle = '#224433'; // Dark Greenish for subtle look
+            ctx.font = '12px JetBrains Mono';
+
+            for (let i = 0; i < drops.length; i++) {
+                // Random 0 or 1
+                const text = Math.random() > 0.5 ? '1' : '0';
+
+                // x = column index * font size, y = drop value * font size
+                ctx.fillText(text, i * 14, drops[i] * 14);
+
+                // Randomly reset drop to top after it crosses screen
+                // Adding randomness makes them fall at different speeds/times
+                if (drops[i] * 14 > height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+        setInterval(drawBinary, 500);
+
+    </script>
+</body>
+</html>
