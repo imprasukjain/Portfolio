@@ -151,7 +151,8 @@ main,
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  padding: 20px var(--pad) 28px;
+  /* Line up with the 1320px content column on wide screens. */
+  padding: 20px max(var(--pad), calc((100% - 1320px) / 2)) 28px;
   background: linear-gradient(to bottom, rgba(22, 11, 34, 0.9) 30%, rgba(22, 11, 34, 0));
 }
 .wordmark {
