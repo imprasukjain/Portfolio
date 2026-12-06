@@ -1,0 +1,523 @@
+/* Prasuk Jain, portfolio
+   Palette: deep plum ground; the magma colormap is reserved for things that carry
+   meaning (noise level in the particle field, links, the timestep readout). */
+
+@font-face {
+  font-family: "Anybody";
+  src: url("fonts/anybody.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  font-display: swap;
+}
+@font-face {
+  font-family: "STIX Two Text";
+  src: url("fonts/stix-two-text.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "STIX Two Text";
+  src: url("fonts/stix-two-text-italic.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "STIX Two Text";
+  src: url("fonts/stix-two-text-greek.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0370-03FF;
+}
+@font-face {
+  font-family: "STIX Two Text";
+  src: url("fonts/stix-two-text-greek-italic.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0370-03FF;
+}
+
+:root {
+  --ground: #160b22;
+  --paper: #f2eaf4;
+  --paper-soft: rgba(242, 234, 244, 0.8);
+  --mist: #a597b8;
+  --rule: rgba(242, 234, 244, 0.14);
+  --magma-1: #3b0f70;
+  --magma-2: #8c2981;
+  --magma-3: #de4968;
+  --magma-4: #fe9f6d;
+  --magma-5: #fcfdbf;
+
+  --display: "Anybody", "Helvetica Neue", Arial, sans-serif;
+  --text: "STIX Two Text", "Times New Roman", Georgia, serif;
+
+  --pad: clamp(20px, 5vw, 72px);
+  --col-gap: clamp(16px, 2vw, 32px);
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html {
+  background: var(--ground);
+  color: var(--paper);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+body {
+  margin: 0;
+  font-family: var(--text);
+  font-size: clamp(17px, 0.45vw + 15px, 19px);
+  line-height: 1.6;
+  font-kerning: normal;
+  font-variant-numeric: oldstyle-nums proportional-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+::selection { background: var(--magma-2); color: #fff; }
+
+h1, h2, h3, h4, p, ol, ul, dl, dd { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(254, 159, 109, 0.6);
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color 0.2s ease, color 0.2s ease;
+}
+a:hover {
+  color: var(--magma-5);
+  text-decoration-color: var(--magma-5);
+}
+:focus-visible {
+  outline: 2px solid var(--magma-4);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.wrap {
+  width: min(100% - 2 * var(--pad), 1320px);
+  margin-inline: auto;
+}
+
+.skip {
+  position: fixed;
+  left: var(--pad);
+  top: 12px;
+  z-index: 20;
+  padding: 8px 14px;
+  background: var(--paper);
+  color: var(--ground);
+  transform: translateY(-200%);
+}
+.skip:focus { transform: none; }
+
+/* The particle field sits behind everything. */
+#field {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+.no-webgl #field { display: none; }
+
+main,
+.masthead { position: relative; z-index: 1; }
+
+/* Masthead */
+.masthead {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 20px var(--pad) 28px;
+  background: linear-gradient(to bottom, rgba(22, 11, 34, 0.9) 30%, rgba(22, 11, 34, 0));
+}
+.wordmark {
+  font-family: var(--display);
+  font-weight: 760;
+  font-stretch: 125%;
+  font-size: 17px;
+  letter-spacing: 0.005em;
+  text-decoration: none;
+}
+.masthead nav {
+  display: flex;
+  gap: clamp(16px, 2.4vw, 32px);
+  font-size: 17px;
+}
+.masthead nav a { text-decoration-color: transparent; }
+.masthead nav a:hover { text-decoration-color: var(--magma-4); color: var(--paper); }
+
+/* Hero */
+.hero {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: clamp(28px, 6vh, 64px);
+}
+.hero-name {
+  font-family: var(--display);
+  font-weight: 820;
+  font-stretch: 130%;
+  font-size: clamp(48px, 11vw, 168px);
+  line-height: 0.92;
+  letter-spacing: -0.01em;
+  color: var(--magma-5);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 0 var(--pad) 14vh;
+}
+/* When the particle field is running, it draws the name; keep the heading for
+   screen readers and search engines only. */
+.js .hero-name {
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  padding: 0;
+  inset: auto;
+  white-space: nowrap;
+}
+.js.no-webgl .hero-name {
+  clip-path: none;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  padding: 0 var(--pad) 14vh;
+  inset: 0;
+  white-space: normal;
+}
+
+.hero-foot {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--col-gap);
+  align-items: end;
+}
+.hero-lede {
+  grid-column: 1 / span 6;
+  font-size: clamp(20px, 1.1vw + 14px, 26px);
+  line-height: 1.38;
+  max-width: 30em;
+}
+.hero-note {
+  grid-column: 9 / -1;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--mist);
+}
+.readout {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 19px;
+  color: var(--magma-4);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.no-webgl .readout,
+.no-webgl .hero-note-text { display: none; }
+
+/* About */
+.about {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--col-gap);
+  row-gap: 1.6em;
+  padding-block: clamp(96px, 20vh, 220px) clamp(48px, 10vh, 120px);
+}
+.about-lead {
+  grid-column: 3 / span 8;
+  font-size: clamp(24px, 1.6vw + 14px, 38px);
+  line-height: 1.3;
+  letter-spacing: -0.003em;
+}
+.about-more {
+  grid-column: 3 / span 5;
+  color: var(--paper-soft);
+}
+
+/* Section blocks */
+.block {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--col-gap);
+  padding-block: clamp(64px, 12vh, 150px);
+}
+.block-title {
+  grid-column: 1 / -1;
+  font-family: var(--display);
+  font-weight: 800;
+  font-stretch: 150%;
+  font-size: clamp(34px, 8.6vw, 132px);
+  line-height: 0.9;
+  letter-spacing: -0.025em;
+  margin-bottom: clamp(36px, 6vh, 72px);
+  font-variant-numeric: lining-nums;
+}
+.block-intro {
+  grid-column: 5 / span 7;
+  margin-top: calc(-1 * clamp(16px, 3vh, 40px));
+  margin-bottom: clamp(32px, 5vh, 56px);
+  color: var(--mist);
+  font-style: italic;
+}
+
+/* Experience timeline */
+.timeline { grid-column: 1 / -1; }
+.role {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--col-gap);
+  padding-block: 28px 56px;
+  border-top: 1px solid var(--rule);
+}
+.role-years {
+  grid-column: 1 / span 4;
+  color: var(--mist);
+  font-size: 19px;
+  font-variant-numeric: lining-nums tabular-nums;
+  padding-top: 0.35em;
+}
+.role-body { grid-column: 5 / span 7; }
+.role-org {
+  font-family: var(--display);
+  font-weight: 720;
+  font-stretch: 118%;
+  font-size: clamp(26px, 1.4vw + 16px, 36px);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.role-title {
+  margin-top: 4px;
+  color: var(--paper-soft);
+  font-style: italic;
+}
+.role-note {
+  margin-top: 14px;
+  max-width: 38em;
+  color: var(--paper-soft);
+}
+
+.engagement {
+  margin-top: 36px;
+  max-width: 40em;
+}
+.engagement h4 {
+  font-family: var(--display);
+  font-weight: 620;
+  font-stretch: 108%;
+  font-size: 20px;
+  line-height: 1.3;
+  margin-bottom: 8px;
+}
+.when {
+  font-family: var(--text);
+  font-weight: 400;
+  font-size: 16px;
+  color: var(--mist);
+  margin-left: 0.5em;
+  font-variant-numeric: lining-nums;
+}
+.engagement p { color: var(--paper-soft); }
+
+/* Projects */
+.projects { grid-column: 1 / -1; }
+.project {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--col-gap);
+  padding-block: 28px 48px;
+  border-top: 1px solid var(--rule);
+}
+.project-head { grid-column: 1 / span 4; }
+.project h3 {
+  font-family: var(--display);
+  font-weight: 720;
+  font-stretch: 118%;
+  font-size: clamp(24px, 1.2vw + 15px, 32px);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  max-width: 11em;
+}
+.project-meta {
+  margin-top: 10px;
+  color: var(--mist);
+  font-size: 16px;
+  font-variant-numeric: lining-nums;
+}
+.project-body {
+  grid-column: 5 / span 7;
+  max-width: 40em;
+  color: var(--paper-soft);
+  padding-top: 0.2em;
+}
+.project-link {
+  margin-top: 14px;
+  font-size: 17px;
+  color: var(--paper);
+}
+.earlier {
+  grid-column: 5 / span 7;
+  margin-top: 8px;
+  padding-top: 28px;
+  border-top: 1px solid var(--rule);
+  color: var(--paper-soft);
+  max-width: 40em;
+}
+
+/* Toolkit */
+.toolkit { grid-column: 1 / -1; }
+.toolkit > div {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--col-gap);
+  padding-block: 14px;
+}
+.toolkit dt {
+  grid-column: 1 / span 4;
+  font-family: var(--display);
+  font-weight: 600;
+  font-stretch: 110%;
+  font-size: 17px;
+  padding-top: 0.2em;
+}
+.toolkit dd {
+  grid-column: 5 / span 7;
+  color: var(--paper-soft);
+}
+
+/* Contact */
+.contact {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-top: 46vh;
+}
+.contact-inner {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--col-gap);
+}
+.contact-title {
+  grid-column: 1 / -1;
+  font-family: var(--display);
+  font-weight: 800;
+  font-stretch: 150%;
+  font-size: clamp(40px, 9vw, 140px);
+  line-height: 0.9;
+  letter-spacing: -0.025em;
+  color: var(--magma-5);
+  margin-bottom: 0.4em;
+}
+.has-webgl .contact-title {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  margin: 0;
+  white-space: nowrap;
+}
+.contact-lede {
+  grid-column: 1 / span 6;
+  font-size: clamp(20px, 1.1vw + 14px, 26px);
+  line-height: 1.38;
+  max-width: 24em;
+}
+.contact-mail {
+  grid-column: 1 / -1;
+  margin-top: clamp(20px, 3vh, 36px);
+  font-family: var(--display);
+  font-weight: 700;
+  font-stretch: 112%;
+  font-size: clamp(26px, 4.6vw, 72px);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+}
+.contact-mail a {
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.16em;
+}
+.contact-links {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 32px;
+  margin-top: 28px;
+  font-size: 19px;
+}
+
+.colophon {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px 40px;
+  flex-wrap: wrap;
+  margin-top: clamp(56px, 12vh, 120px);
+  padding-block: 22px 28px;
+  border-top: 1px solid var(--rule);
+  font-size: 14px;
+  color: var(--mist);
+}
+.colophon p:last-child { max-width: 46em; }
+.ovl { text-decoration: overline; text-decoration-thickness: 1px; }
+.colophon sub { font-size: 0.72em; line-height: 0; }
+
+/* Narrow screens: one column, same order */
+@media (max-width: 860px) {
+  .hero-lede,
+  .hero-note { grid-column: 1 / -1; }
+  .hero-note { margin-top: 22px; max-width: 30em; }
+
+  .about-lead,
+  .about-more,
+  .block-intro { grid-column: 1 / -1; }
+
+  .role-years,
+  .role-body { grid-column: 1 / -1; }
+  .role-years { padding-top: 0; margin-bottom: 6px; font-size: 17px; }
+
+  .project-head,
+  .project-body { grid-column: 1 / -1; }
+  .project-body { margin-top: 16px; }
+
+  .earlier { grid-column: 1 / -1; }
+
+  .toolkit > div { padding-block: 10px; }
+  .toolkit dt,
+  .toolkit dd { grid-column: 1 / -1; }
+
+  .contact-lede { grid-column: 1 / -1; }
+}
+
+@media (max-width: 520px) {
+  .masthead nav { gap: 14px; font-size: 16px; }
+  .wordmark { font-size: 15px; }
+  .contact-mail { font-stretch: 100%; font-size: clamp(22px, 7.4vw, 40px); }
+}
