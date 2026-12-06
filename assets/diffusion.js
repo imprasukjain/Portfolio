@@ -5,7 +5,11 @@
  * fixed Gaussian sample eps. Its position at noise level t follows the closed-form
  * DDPM forward process with a cosine schedule (Nichol & Dhariwal, 2021):
  *
- *     x_t = sqrt(abar(t)) * x0 + sqrt(1 - abar(t)) * eps
+ *     x_t = sqrt(abar(t)) * x0 + sqrt(1 - abar(t)) * eps,   abar(t) = cos^2(t * pi / 2)
+ *
+ * so the two square roots are just cos(t * pi / 2) and sin(t * pi / 2). The shaders
+ * never call sqrt(): some GPUs compute it as x * inversesqrt(x), which turns
+ * sqrt(0) into NaN and made every fully denoised particle disappear.
  *
  * Sweeping t from 1 to 0 replays the reverse process; scrolling pushes t back up.
  * Colour encodes each particle's own t on the magma colormap.
@@ -57,13 +61,6 @@
     'varying vec3 vCol;',
     'varying float vAlpha;',
     '',
-    'float abar(float t) {',
-    '  const float s = 0.008;',
-    '  float f = cos(((t + s) / (1.0 + s)) * 1.5707963);',
-    '  float f0 = cos((s / (1.0 + s)) * 1.5707963);',
-    '  return clamp((f * f) / (f0 * f0), 0.0, 1.0);',
-    '}',
-    '',
     'vec3 magma(float t) {',
     '  const vec3 c0 = vec3(-0.002136485053939582, -0.000749655052795221, -0.005386127855323933);',
     '  const vec3 c1 = vec3(0.2516605407371642, 0.6775232436837668, 2.494026599312351);',
@@ -86,9 +83,9 @@
     '    heat += uMouse[i].z * exp(-dot(d, d) / 18000.0);',
     '  }',
     '  heat = min(heat, 1.0) * (1.0 - t);',
-    '  float a = abar(t);',
-    '  float sa = sqrt(a);',
-    '  float sn = sqrt(1.0 - a);',
+    '  float th = t * 1.5707963;',
+    '  float sa = cos(th);',
+    '  float sn = sin(th);',
     '  vec2 p = sa * x0 + sn * aEps * uScale;',
     '  p += aEps2 * heat * 150.0;',
     '  float wob = 0.5 + 9.0 * sn + 6.0 * heat;',
@@ -108,8 +105,8 @@
     'varying float vAlpha;',
     'void main() {',
     '  vec2 c = gl_PointCoord - 0.5;',
-    '  float d = length(c);',
-    '  float a = (1.0 - smoothstep(0.32, 0.5, d)) * vAlpha;',
+    '  float r2 = dot(c, c);',
+    '  float a = (1.0 - smoothstep(0.1024, 0.25, r2)) * vAlpha;',
     '  gl_FragColor = vec4(vCol * a, a);',
     '}'
   ].join('\n');
